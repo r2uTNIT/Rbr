@@ -1,0 +1,9 @@
+/home/r2u/.local/share/Steam/steamapps/common/RimWorld/Mods/Rbr/Assemblies/Rbr.dll
+/home/r2u/Documents/Rbr/obj/Debug/net10.0/Rbr.csproj.AssemblyReference.cache
+/home/r2u/Documents/Rbr/obj/Debug/net10.0/Rbr.GeneratedMSBuildEditorConfig.editorconfig
+/home/r2u/Documents/Rbr/obj/Debug/net10.0/Rbr.AssemblyInfoInputs.cache
+/home/r2u/Documents/Rbr/obj/Debug/net10.0/Rbr.AssemblyInfo.cs
+/home/r2u/Documents/Rbr/obj/Debug/net10.0/Rbr.csproj.CoreCompileInputs.cache
+/home/r2u/Documents/Rbr/obj/Debug/net10.0/Rbr.dll
+/home/r2u/Documents/Rbr/obj/Debug/net10.0/refint/Rbr.dll
+/home/r2u/Documents/Rbr/obj/Debug/net10.0/ref/Rbr.dll
