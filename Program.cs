@@ -10,9 +10,13 @@ using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 
 [DefOf]
+internal static class Defs
+{
+    public static BiomeDef RbrTropicalSwamp;
+}
 internal static class Program
 {    
-    public static BiomeDef? RbrTropicalSwamp;
+    public static MyModSettings settings;
     
     public static IList<float> GetMonthlyTemps(Tile tile)
     {
@@ -56,11 +60,59 @@ internal static class Program
     }
 }
 internal class MyMod : Mod
-{
+{   
     public MyMod(ModContentPack content):base(content)
     {
+        Program.settings = GetSettings<MyModSettings>();
+        
         new Harmony("Rbr").PatchAll();
     }
+    public override string SettingsCategory(){return "Realistic Biomes Reloaded";}
+
+    public override void DoSettingsWindowContents(UnityEngine.Rect inRect)
+    {
+        var listingStandard = new Listing_Standard();
+        listingStandard.Begin(inRect);
+        listingStandard.Label("Sea Level");
+        
+        if(listingStandard.RadioButton("Very dry", Program.settings.seaLevel == SeaLevel.VeryDry, 16f)){
+            Program.settings.seaLevel = SeaLevel.VeryDry;
+        }
+        else if(listingStandard.RadioButton("Dry", Program.settings.seaLevel == SeaLevel.Dry, 16f)){
+            Program.settings.seaLevel = SeaLevel.Dry;
+        }
+        else if(listingStandard.RadioButton("Vanilla", Program.settings.seaLevel == SeaLevel.Vanilla, 16f)){
+            Program.settings.seaLevel = SeaLevel.Vanilla;
+        }
+        else if(listingStandard.RadioButton("Earthlike", Program.settings.seaLevel == SeaLevel.Earthlike, 16f)){
+            Program.settings.seaLevel = SeaLevel.Earthlike;
+        }
+        else if(listingStandard.RadioButton("Islands", Program.settings.seaLevel == SeaLevel.Islands, 16f)){
+            Program.settings.seaLevel = SeaLevel.Islands;
+        }
+        else if(listingStandard.RadioButton("Waterworld", Program.settings.seaLevel == SeaLevel.Waterworld, 16f)){
+            Program.settings.seaLevel = SeaLevel.Waterworld;
+        }
+        listingStandard.End();
+    }
+}
+internal class MyModSettings : ModSettings
+{
+    public SeaLevel seaLevel;
+
+    public override void ExposeData()
+    {
+        Scribe_Values.Look(ref seaLevel, "seaLevel", defaultValue : SeaLevel.Earthlike);
+    }
+}
+internal enum SeaLevel
+{
+    Waterworld,
+    Islands,
+    Earthlike,
+    Vanilla,
+    Dry,
+    VeryDry
 }
 internal interface IAridity
 {
@@ -101,8 +153,6 @@ internal static class GenerateTileForPatch
             // this is because perhumid becomes extremely common with decreasing temperature, since our PET function doesn't account for 
             // the actual number of hours of daylight, which *would* decrease significantly in higher latitudes
             case Perhumid:
-                __result.PrimaryBiome = Program.RbrTropicalSwamp;
-                
                 break;
             
             case Humid:
@@ -112,6 +162,47 @@ internal static class GenerateTileForPatch
                 break;
 
             case Arid:
+                __result.PrimaryBiome = Defs.RbrTropicalSwamp;
+                
+                break;
+        }
+    }
+}
+[HarmonyPatch(typeof(WorldGenStep_Terrain), "SetupElevationNoise")]
+internal static class SetupElevationNoisePatch
+{
+    static void Prefix(FloatRange ___ElevationRange)
+    {
+        switch(Program.settings.seaLevel)
+        {
+            case SeaLevel.VeryDry: 
+                ___ElevationRange = new FloatRange(-50f, 5000f);
+
+                break;
+
+            case SeaLevel.Dry:
+                ___ElevationRange = new FloatRange(-250f, 5000f);
+
+                break;
+
+            case SeaLevel.Vanilla:
+                ___ElevationRange = new FloatRange(-500f, 5000f);
+
+                break;
+                
+            case SeaLevel.Earthlike:
+                ___ElevationRange = new FloatRange(-1000f, 5000f);
+
+                break;
+
+            case SeaLevel.Islands:
+                ___ElevationRange = new FloatRange(-1500f, 5000f);
+
+                break;
+                
+            case SeaLevel.Waterworld:
+                ___ElevationRange = new FloatRange(-2000f, 5000f);
+
                 break;
         }
     }
@@ -119,9 +210,40 @@ internal static class GenerateTileForPatch
 [HarmonyPatch(typeof(WorldGenerator), "GenerateWorld")]
 internal static class GenerateWorldPatch
 {
-    private static void Postfix()
+    private static void Prefix(ref OverallRainfall overallRainfall)
     {
-        
+        switch(Program.settings.seaLevel)
+        {
+            case SeaLevel.Waterworld:
+                overallRainfall = OverallRainfall.High;
+                
+                break;
+
+            case SeaLevel.Islands:
+                overallRainfall = OverallRainfall.LittleBitMore;
+                
+                break;
+
+            case SeaLevel.Earthlike:
+                overallRainfall = OverallRainfall.Normal;
+                
+                break;
+
+            case SeaLevel.Vanilla:
+                overallRainfall = OverallRainfall.LittleBitLess;
+                
+                break;
+
+            case SeaLevel.Dry:
+                overallRainfall = OverallRainfall.Little;
+                
+                break;
+
+            case SeaLevel.VeryDry:
+                overallRainfall = OverallRainfall.AlmostNone;
+                
+                break;
+        }
     }
 }
 [HarmonyPatch(typeof(Page_CreateWorldParams), "DoWindowContents")]
